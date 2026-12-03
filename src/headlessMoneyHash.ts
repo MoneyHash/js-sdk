@@ -22,6 +22,9 @@ import type {
 import type {
   ApplePayMerchantSession,
   BinLookUpData,
+  BNPLEligibility,
+  BNPLEligibilityOptions,
+  BNPLIntentEligibilityOptions,
   CardIntentDetails,
   GetMethodsOptions,
   IntentDetails,
@@ -1301,6 +1304,72 @@ export default class MoneyHashHeadless<TType extends IntentType> {
         providerId,
         identifier,
         identifierType,
+      },
+    });
+  }
+
+  /**
+   * Check BNPL eligibility for the intent
+   * @example
+   * ```
+   * const { eligible, reason } = await moneyHash.checkBNPLEligibility({
+   *   intentId: "<intent_id>",
+   *   method: "TABBY",
+   * });
+   * ```
+   */
+  async checkBNPLEligibility(
+    options: BNPLIntentEligibilityOptions,
+  ): Promise<BNPLEligibility>;
+  /**
+   * Check BNPL eligibility for the buyer's email and phone number
+   * @example
+   * ```
+   * const { eligible, reason } = await moneyHash.checkBNPLEligibility({
+   *   method: "TABBY",
+   *   amount: 100,
+   *   currency: "SAR",
+   *   phoneNumber: "+966500000001",
+   *   email: "customer@example.com",
+   * });
+   * ```
+   */
+  async checkBNPLEligibility(
+    options: BNPLEligibilityOptions,
+  ): Promise<BNPLEligibility>;
+  async checkBNPLEligibility(
+    options: BNPLIntentEligibilityOptions | BNPLEligibilityOptions,
+  ): Promise<BNPLEligibility> {
+    throwIf(!options.method, "method is required to check BNPL eligibility!");
+
+    if ("intentId" in options) {
+      return this.sdkApiHandler.request<BNPLEligibility>({
+        api: "sdk:checkBNPLEligibility",
+        payload: {
+          intentId: options.intentId,
+          method: options.method,
+        },
+      });
+    }
+
+    throwIf(
+      !this.options.publicApiKey,
+      "publicApiKey on MoneyHash instance is required to check BNPL eligibility!",
+    );
+    throwIf(
+      !options.amount || !options.currency,
+      "amount and currency are required to check BNPL eligibility!",
+    );
+
+    return this.sdkApiHandler.request<BNPLEligibility>({
+      api: "sdk:checkBNPLEligibility",
+      payload: {
+        publicApiKey: this.options.publicApiKey,
+        method: options.method,
+        amount: options.amount,
+        currency: options.currency,
+        phoneNumber: options.phoneNumber,
+        email: options.email,
       },
     });
   }

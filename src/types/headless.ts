@@ -176,6 +176,38 @@ export type GetMethodsOptions = {
   customFields?: Record<string, string | number | boolean>;
 };
 
+export type BNPLMethod = "TABBY" | (string & {});
+
+export type BNPLEligibilityOptions = {
+  method: BNPLMethod;
+  amount: number;
+  currency: string;
+  phoneNumber: string;
+  email: string;
+};
+
+export type BNPLIntentEligibilityOptions = {
+  intentId: string;
+  method: BNPLMethod;
+};
+
+export type BNPLIneligibilityReason =
+  | "not_available"
+  | "order_amount_too_high"
+  | "order_amount_too_low"
+  | "missing_email"
+  | "missing_phone_number"
+  | "not_supported";
+
+export type BNPLEligibility = {
+  method: BNPLMethod;
+  /**
+   * `null` when the provider check failed, buyer can still continue with the method
+   */
+  eligible: boolean | null;
+  reason: BNPLIneligibilityReason | null;
+};
+
 export type CardTokenState =
   | "CARD_INTENT_SUCCESSFUL"
   | "CARD_INTENT_FAILED"
