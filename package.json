@@ -1,6 +1,6 @@
 {
   "name": "@moneyhash/js-sdk",
-  "version": "2.19.0",
+  "version": "2.20.0-beta.0",
   "description": "MoneyHash JavaScript SDK",
   "type": "module",
   "files": [
@@ -19,6 +19,11 @@
       "import": "./dist/headless.es.js",
       "require": "./dist/headless.cjs.js",
       "types": "./dist/headless.d.ts"
+    },
+    "./plugins/currencies": {
+      "import": "./dist/currencies.es.js",
+      "require": "./dist/currencies.cjs.js",
+      "types": "./dist/currencies.d.ts"
     }
   },
   "typesVersions": {
@@ -28,6 +33,9 @@
       ],
       "headless": [
         "dist/headless.d.ts"
+      ],
+      "plugins/currencies": [
+        "dist/currencies.d.ts"
       ]
     }
   },
