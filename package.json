@@ -19,6 +19,11 @@
       "import": "./dist/headless.es.js",
       "require": "./dist/headless.cjs.js",
       "types": "./dist/headless.d.ts"
+    },
+    "./plugins/currencies": {
+      "import": "./dist/currencies.es.js",
+      "require": "./dist/currencies.cjs.js",
+      "types": "./dist/currencies.d.ts"
     }
   },
   "typesVersions": {
@@ -28,6 +33,9 @@
       ],
       "headless": [
         "dist/headless.d.ts"
+      ],
+      "plugins/currencies": [
+        "dist/currencies.d.ts"
       ]
     }
   },
