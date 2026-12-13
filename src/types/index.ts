@@ -5,3 +5,5 @@ export type * from "./standaloneFields";
 export type * from "./headless";
 export type * from "./plugin";
 export type * from "../click2pay/types";
+
+export type Region = "sa";

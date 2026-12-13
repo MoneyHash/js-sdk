@@ -50,6 +50,7 @@ import {
 import getIframeUrl from "./utils/getIframeUrl";
 import getMissingCardElement from "./utils/getMissingCardElement";
 import isBrowser from "./utils/isBrowser";
+import RegionConfig from "./utils/region";
 import throwIf from "./utils/throwIf";
 import waitForSeconds from "./utils/waitForSeconds";
 import warnIf from "./utils/warnIf";
@@ -78,7 +79,7 @@ type MoneyHashHeadlessInternalOptions<TType extends IntentType> =
 class MoneyHashHeadless<TType extends IntentType> {
   private options: MoneyHashHeadlessInternalOptions<TType>;
 
-  private sdkApiHandler = new SDKApiHandler();
+  private sdkApiHandler: SDKApiHandler;
 
   click2Pay: Click2Pay;
 
@@ -94,6 +95,8 @@ class MoneyHashHeadless<TType extends IntentType> {
 
   constructor(options: MoneyHashHeadlessInternalOptions<TType>) {
     this.options = options;
+    RegionConfig.setRegion(options.region);
+    this.sdkApiHandler = new SDKApiHandler();
     this.sdkEmbed = new SDKEmbed({ ...options, headless: true });
     this.click2Pay = new Click2Pay({
       sdkApiHandler: this.sdkApiHandler,
