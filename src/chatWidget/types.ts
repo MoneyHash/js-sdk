@@ -94,7 +94,46 @@ export type MoneyHashAgenticCommercePaymentResult = {
 };
 
 /**
- * Your backend calls for paying in the chat. Both run on your page, so they
+ * A Trigger the agent proposed and the customer confirmed in the chat. The
+ * fields are the body of the agentic service's `POST /triggers/`, apart from
+ * `customer` and `consent_id`, which your backend adds.
+ */
+export type MoneyHashAgenticCommerceTriggerProposal = {
+  wake_up_condition: "AVAILABILITY" | "PRICE" | "TIME";
+  subject: {
+    line_items: { variant_id: string; quantity: number }[];
+    product_title: string;
+    variant_title: string | null;
+  };
+  /** For `PRICE`: buy when the unit price is at or below this. */
+  target_price: string | null;
+  /** For `TIME`: the moment to buy at, as an ISO date-time in UTC. */
+  moment: string | null;
+  /** The most the purchase may cost, in major units. */
+  maximum_total: string;
+  currency: string;
+  /** When the Trigger stops, as an ISO date-time in UTC. */
+  valid_until: string;
+};
+
+/** Passed to `onCreateTrigger` when the customer confirms a Trigger. */
+export type MoneyHashAgenticCommerceCreateTriggerEvent = {
+  proposal: MoneyHashAgenticCommerceTriggerProposal;
+  /**
+   * The saved card the customer chose, or `null` for a new card. Pass it to
+   * the Trigger's consent as `saved_card_id`.
+   */
+  savedCardId: string | null;
+};
+
+/** What `onCreateTrigger` resolves with: the Trigger's consent and its id. */
+export type MoneyHashAgenticCommerceTrigger =
+  MoneyHashAgenticCommerceConsent & {
+    triggerId: string;
+  };
+
+/**
+ * Your backend calls for paying in the chat. They run on your page, so they
  * can call your backend with your own session, and must reject when your
  * backend refuses.
  */
@@ -113,6 +152,16 @@ export type MoneyHashAgenticCommercePaymentHandlers = {
   onExecutePayment: (
     event: MoneyHashAgenticCommerceExecutePaymentEvent,
   ) => Promise<MoneyHashAgenticCommercePaymentResult>;
+  /**
+   * Optional, for buying later: the customer confirmed a Trigger. Create a
+   * MoneyHash consent of type `TRIGGER` for it on your backend, then the
+   * Trigger bound to that consent, and resolve with both. The customer then
+   * approves with their passkey. Leave it out when your store doesn't offer
+   * Triggers: the widget then tells the customer.
+   */
+  onCreateTrigger?: (
+    event: MoneyHashAgenticCommerceCreateTriggerEvent,
+  ) => Promise<MoneyHashAgenticCommerceTrigger>;
 };
 
 /**
