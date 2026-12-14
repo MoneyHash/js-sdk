@@ -6,6 +6,7 @@ import { CHAT_WIDGET_STYLES, CLOSE_ICON, MONEYHASH_LOGO_ICON } from "./styles";
 import type {
   MoneyHashAgenticCommerceColors,
   MoneyHashAgenticCommerceConfig,
+  MoneyHashAgenticCommerceFulfillmentChange,
   MoneyHashAgenticCommercePaymentHandlers,
   MoneyHashAgenticCommerceTheme,
   MoneyHashAgenticCommerceTriggerProposal,
@@ -19,6 +20,7 @@ const CHAT_TOGGLE_EXPAND_MESSAGE = "moneyhash:chat:toggle-expand";
 const CHAT_CREATE_CONSENT_MESSAGE = "moneyhash:chat:create-consent";
 const CHAT_EXECUTE_PAYMENT_MESSAGE = "moneyhash:chat:execute-payment";
 const CHAT_CREATE_TRIGGER_MESSAGE = "moneyhash:chat:create-trigger";
+const CHAT_UPDATE_CHECKOUT_MESSAGE = "moneyhash:chat:update-checkout";
 const CHAT_PASSKEY_PREPARE_MESSAGE = "moneyhash:chat:passkey-prepare";
 const CHAT_PASSKEY_APPROVE_MESSAGE = "moneyhash:chat:passkey-approve";
 const CHAT_PAYMENT_RESPONSE_MESSAGE = "moneyhash:chat:payment-response";
@@ -51,6 +53,16 @@ type TriggerRequest = {
 };
 
 const TRIGGERS_NOT_OFFERED = "This store doesn't offer Triggers.";
+
+/** The widget's ask to run the merchant's checkout update handler. */
+type UpdateCheckoutRequest = {
+  requestId: string;
+  checkoutId: string;
+  change: MoneyHashAgenticCommerceFulfillmentChange;
+};
+
+const DELIVERY_CHANGES_NOT_OFFERED =
+  "This store doesn't change deliveries in the chat.";
 
 /** The widget's ask to prepare or run the consent's passkey ceremony. */
 type PassKeyRequest = {
@@ -157,6 +169,10 @@ const DEFAULT_RADIUS = "0.625rem";
  *       triggerId: trigger.trigger_id,
  *     };
  *   },
+ *   // Optional, delivery or pickup: your backend applies the change the
+ *   // customer confirmed to their checkout.
+ *   onUpdateCheckout: async ({ checkoutId, change }) =>
+ *     myBackend.updateCheckout(checkoutId, change), // "done" or "refused"
  *   theme: "dark",
  *   appearance: {
  *     borderRadius: 12,
@@ -343,6 +359,19 @@ export default class MoneyHashAgenticCommerce {
           break;
         }
 
+        case CHAT_UPDATE_CHECKOUT_MESSAGE: {
+          const { requestId, checkoutId, change } = event.data
+            .data as UpdateCheckoutRequest;
+          this.runPaymentHandler(requestId, "onUpdateCheckout", async () => {
+            const { onUpdateCheckout } = this.config;
+            if (!onUpdateCheckout) {
+              throw new Error(DELIVERY_CHANGES_NOT_OFFERED);
+            }
+            return onUpdateCheckout({ checkoutId, change });
+          });
+          break;
+        }
+
         case CHAT_PASSKEY_PREPARE_MESSAGE: {
           const { requestId, consentId } = event.data.data as PassKeyRequest;
           this.preparePassKey(requestId, consentId);
@@ -486,6 +515,7 @@ export default class MoneyHashAgenticCommerce {
       onCreateConsent,
       onExecutePayment,
       onCreateTrigger,
+      onUpdateCheckout,
       moneyHash,
       ...config
     } = this.config;
@@ -684,4 +714,7 @@ export type {
   MoneyHashAgenticCommerceTheme,
   MoneyHashAgenticCommerceTrigger,
   MoneyHashAgenticCommerceTriggerProposal,
+  MoneyHashAgenticCommerceFulfillmentChange,
+  MoneyHashAgenticCommerceUpdateCheckoutEvent,
+  MoneyHashAgenticCommerceUpdateCheckoutResult,
 } from "./types";
