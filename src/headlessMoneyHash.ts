@@ -55,7 +55,7 @@ import throwIf from "./utils/throwIf";
 import waitForSeconds from "./utils/waitForSeconds";
 import warnIf from "./utils/warnIf";
 
-export type * from "./types";
+export * from "./types";
 
 const supportedProceedWithTypes = new Set([
   "method",

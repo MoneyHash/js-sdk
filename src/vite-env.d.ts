@@ -9,6 +9,7 @@ interface ImportMetaEnv {
   readonly VITE_SA_ONE_API_URL?: string;
   readonly VITE_SA_VAULT_API_URL?: string;
   readonly VITE_SA_VAULT_FORM_URL?: string;
+  readonly VITE_CHAT_WIDGET_URL?: string;
 }
 
 interface ImportMeta {

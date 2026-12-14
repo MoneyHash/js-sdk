@@ -1,6 +1,6 @@
 {
   "name": "@moneyhash/js-sdk",
-  "version": "2.20.0",
+  "version": "2.22.0-agentic.1",
   "description": "MoneyHash JavaScript SDK",
   "type": "module",
   "files": [
@@ -24,6 +24,16 @@
       "import": "./dist/currencies.es.js",
       "require": "./dist/currencies.cjs.js",
       "types": "./dist/currencies.d.ts"
+    },
+    "./plugins/agentic": {
+      "import": "./dist/agentic.es.js",
+      "require": "./dist/agentic.cjs.js",
+      "types": "./dist/agentic.d.ts"
+    },
+    "./agentic-commerce": {
+      "import": "./dist/agentic-commerce.es.js",
+      "require": "./dist/agentic-commerce.cjs.js",
+      "types": "./dist/agentic-commerce.d.ts"
     }
   },
   "typesVersions": {
@@ -36,6 +46,12 @@
       ],
       "plugins/currencies": [
         "dist/currencies.d.ts"
+      ],
+      "plugins/agentic": [
+        "dist/agentic.d.ts"
+      ],
+      "agentic-commerce": [
+        "dist/agentic-commerce.d.ts"
       ]
     }
   },
@@ -49,9 +65,10 @@
     "build": "tsc && vite build --mode development",
     "build:staging": "tsc && vite build --mode staging",
     "build:production": "tsc && vite build --mode production",
-    "build:umd": "yarn build:index:umd && yarn build:headless:umd",
+    "build:umd": "yarn build:index:umd && yarn build:headless:umd && yarn build:agentic-commerce:umd",
     "build:index:umd": "vite build --mode production --config vite.config.umd.ts",
     "build:headless:umd": "UMD=HEADLESS vite build --mode production --config vite.config.umd.ts",
+    "build:agentic-commerce:umd": "UMD=AGENTIC_COMMERCE vite build --mode production --config vite.config.umd.ts",
     "preview": "vite preview",
     "eslint:check": "eslint . --ext .js,.jsx,.ts,.tsx --ignore-path .gitignore --report-unused-disable-directives --max-warnings 0",
     "eslint:fix": "eslint . --fix --ext .js,.jsx,.ts,.tsx --ignore-path .gitignore --report-unused-disable-directives --max-warnings 0",
@@ -81,6 +98,7 @@
   "devDependencies": {
     "@commitlint/cli": "^16.1.0",
     "@commitlint/config-conventional": "^16.0.0",
+    "@microsoft/api-extractor": "^7.59.1",
     "@types/node": "^18.15.2",
     "@typescript-eslint/eslint-plugin": "^5.10.0",
     "@typescript-eslint/parser": "^5.10.0",
@@ -102,9 +120,9 @@
     "np": "^7.7.0",
     "prettier": "2.8.1",
     "release-it": "^19.1.0",
-    "typescript": "~5.1.6",
+    "typescript": "~5.9.3",
     "vite": "^4.1.0",
-    "vite-plugin-dts": "^2.1.0",
+    "vite-plugin-dts": "^5.1.1",
     "vite-plugin-mkcert": "^1.17.3"
   },
   "config": {

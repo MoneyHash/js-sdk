@@ -13,6 +13,8 @@ export default defineConfig({
         index: "./src/index.ts",
         headless: "./src/headlessMoneyHash.ts",
         currencies: "./src/plugins/currencies/index.ts",
+        agentic: "./src/plugins/agentic/index.ts",
+        "agentic-commerce": "./src/chatWidget/index.ts",
       },
       name: "MoneyHash",
       fileName: (ext, entry) => `${entry}.${ext}.js`,
@@ -22,7 +24,7 @@ export default defineConfig({
     target: "es2015",
   },
   plugins: [
-    dts({ insertTypesEntry: true, rollupTypes: true }),
+    dts({ insertTypesEntry: true, bundleTypes: true }),
     // basicSsl()
   ],
   define: {
