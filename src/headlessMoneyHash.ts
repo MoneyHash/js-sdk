@@ -27,6 +27,9 @@ import type {
 import type {
   ApplePayMerchantSession,
   BinLookUpData,
+  BNPLEligibility,
+  BNPLEligibilityOptions,
+  BNPLIntentEligibilityOptions,
   CardIntentDetails,
   GetMethodsOptions,
   IntentDetails,
@@ -47,6 +50,7 @@ import {
 import getIframeUrl from "./utils/getIframeUrl";
 import getMissingCardElement from "./utils/getMissingCardElement";
 import isBrowser from "./utils/isBrowser";
+import RegionConfig from "./utils/region";
 import throwIf from "./utils/throwIf";
 import waitForSeconds from "./utils/waitForSeconds";
 import warnIf from "./utils/warnIf";
@@ -75,7 +79,7 @@ type MoneyHashHeadlessInternalOptions<TType extends IntentType> =
 class MoneyHashHeadless<TType extends IntentType> {
   private options: MoneyHashHeadlessInternalOptions<TType>;
 
-  private sdkApiHandler = new SDKApiHandler();
+  private sdkApiHandler: SDKApiHandler;
 
   click2Pay: Click2Pay;
 
@@ -91,6 +95,8 @@ class MoneyHashHeadless<TType extends IntentType> {
 
   constructor(options: MoneyHashHeadlessInternalOptions<TType>) {
     this.options = options;
+    RegionConfig.setRegion(options.region);
+    this.sdkApiHandler = new SDKApiHandler();
     this.sdkEmbed = new SDKEmbed({ ...options, headless: true });
     this.click2Pay = new Click2Pay({
       sdkApiHandler: this.sdkApiHandler,
@@ -439,12 +445,12 @@ class MoneyHashHeadless<TType extends IntentType> {
 
   submitPaymentReceipt({
     intentId,
-    nativeReceiptData,
     methodId,
+    nativeReceiptData,
   }: {
     intentId: string;
-    nativeReceiptData: NativeReceiptData;
     methodId?: string;
+    nativeReceiptData: NativeReceiptData;
   }) {
     return this.sdkApiHandler.request<IntentDetails<TType>>({
       api: "sdk:submitReceipt",
@@ -943,7 +949,11 @@ class MoneyHashHeadless<TType extends IntentType> {
   }
 
   cardForm = {
-    collect: async () => {
+    collect: async ({
+      skipCvv = false,
+    }: {
+      skipCvv?: boolean;
+    } = {}) => {
       throwIf(
         !this.options.publicApiKey,
         "publicApiKey on MoneyHash instance is required to collect card!",
@@ -951,6 +961,7 @@ class MoneyHashHeadless<TType extends IntentType> {
 
       const missingCardElement = getMissingCardElement(
         this.mountedCardElements,
+        { skipCvv },
       );
 
       throwIf(
@@ -965,7 +976,7 @@ class MoneyHashHeadless<TType extends IntentType> {
         },
       });
 
-      return this.#submitVaultCardForm({ accessToken });
+      return this.#submitVaultCardForm({ accessToken, skipCvv });
     },
     pay: async ({
       intentId,
@@ -1028,7 +1039,13 @@ class MoneyHashHeadless<TType extends IntentType> {
    */
   private defaultCardHolderName: string = "";
 
-  async #submitVaultCardForm({ accessToken }: { accessToken: string }) {
+  async #submitVaultCardForm({
+    accessToken,
+    skipCvv = false,
+  }: {
+    accessToken: string;
+    skipCvv?: boolean;
+  }) {
     const vaultFieldsDefPromise = new DeferredPromise<CardData>();
 
     this.vaultSubmitListener.current = (event: MessageEvent) => {
@@ -1045,6 +1062,7 @@ class MoneyHashHeadless<TType extends IntentType> {
     const submitIframe = this.#renderVaultSubmitIframe({
       accessToken,
       defaultCardHolderName: this.defaultCardHolderName,
+      skipCvv,
     });
     const cardEmbedData = await vaultFieldsDefPromise.promise;
     submitIframe.remove();
@@ -1339,6 +1357,72 @@ class MoneyHashHeadless<TType extends IntentType> {
   }
 
   /**
+   * Check BNPL eligibility for the intent
+   * @example
+   * ```
+   * const { eligible, reason } = await moneyHash.checkBNPLEligibility({
+   *   intentId: "<intent_id>",
+   *   method: "TABBY",
+   * });
+   * ```
+   */
+  async checkBNPLEligibility(
+    options: BNPLIntentEligibilityOptions,
+  ): Promise<BNPLEligibility>;
+  /**
+   * Check BNPL eligibility for the buyer's email and phone number
+   * @example
+   * ```
+   * const { eligible, reason } = await moneyHash.checkBNPLEligibility({
+   *   method: "TABBY",
+   *   amount: 100,
+   *   currency: "SAR",
+   *   phoneNumber: "+966500000001",
+   *   email: "customer@example.com",
+   * });
+   * ```
+   */
+  async checkBNPLEligibility(
+    options: BNPLEligibilityOptions,
+  ): Promise<BNPLEligibility>;
+  async checkBNPLEligibility(
+    options: BNPLIntentEligibilityOptions | BNPLEligibilityOptions,
+  ): Promise<BNPLEligibility> {
+    throwIf(!options.method, "method is required to check BNPL eligibility!");
+
+    if ("intentId" in options) {
+      return this.sdkApiHandler.request<BNPLEligibility>({
+        api: "sdk:checkBNPLEligibility",
+        payload: {
+          intentId: options.intentId,
+          method: options.method,
+        },
+      });
+    }
+
+    throwIf(
+      !this.options.publicApiKey,
+      "publicApiKey on MoneyHash instance is required to check BNPL eligibility!",
+    );
+    throwIf(
+      !options.amount || !options.currency,
+      "amount and currency are required to check BNPL eligibility!",
+    );
+
+    return this.sdkApiHandler.request<BNPLEligibility>({
+      api: "sdk:checkBNPLEligibility",
+      payload: {
+        publicApiKey: this.options.publicApiKey,
+        method: options.method,
+        amount: options.amount,
+        currency: options.currency,
+        phoneNumber: options.phoneNumber,
+        email: options.email,
+      },
+    });
+  }
+
+  /**
    * Submits the CVV for the tokenized card
    *
    * @example
@@ -1626,6 +1710,15 @@ class MoneyHashHeadless<TType extends IntentType> {
       url.searchParams.set("cardNumberValidation", `${validationEnabled}`);
     }
 
+    if ("mask" in elementOptions && elementOptions.mask) {
+      throwIf(
+        elementType !== "cardCvv",
+        '"mask" is allowed only for "cardCvv".',
+      );
+
+      url.searchParams.set("mask", "true");
+    }
+
     url.searchParams.set("placeholder", elementOptions.placeholder ?? "");
     url.searchParams.set("inputMode", elementOptions.inputMode ?? "");
     url.searchParams.set("lang", this.sdkEmbed.lang);
@@ -1674,9 +1767,11 @@ class MoneyHashHeadless<TType extends IntentType> {
   #renderVaultSubmitIframe({
     accessToken,
     defaultCardHolderName,
+    skipCvv,
   }: {
     accessToken: string;
     defaultCardHolderName: string;
+    skipCvv: boolean;
   }) {
     const VAULT_INPUT_IFRAME_URL = getVaultInputIframeUrl();
     const VAULT_API_URL = getVaultApiUrl();
@@ -1691,6 +1786,9 @@ class MoneyHashHeadless<TType extends IntentType> {
     url.searchParams.set("lang", this.sdkEmbed.lang);
     if (defaultCardHolderName) {
       url.searchParams.set("default_card_holder_name", defaultCardHolderName);
+    }
+    if (skipCvv) {
+      url.searchParams.set("skip_cvv", "true");
     }
 
     const submitIframe = document.createElement("iframe");
@@ -1782,8 +1880,8 @@ class MoneyHashHeadless<TType extends IntentType> {
 /**
  * Construct signature that derives the instance type from the exact `plugins`
  * passed to a given `new` call. Only instances constructed with a plugin get
- * the corresponding property (e.g. `moneyHash.agentic`) — instances without
- * `plugins` never expose it.
+ * the corresponding property (e.g. `moneyHash.currencies`) — instances
+ * without `plugins` never expose it.
  */
 interface MoneyHashHeadlessConstructor {
   new <
@@ -1799,9 +1897,11 @@ interface MoneyHashHeadlessConstructor {
 // The runtime value is the class; the default export is retyped with only the
 // plugin-aware construct signature (dropping the class' plain one so the
 // plugin-derived overload always wins). The named `MoneyHashHeadless` export
-// above stays usable as a type (`MoneyHashHeadless<"payment">`).
+// stays usable as a type (`MoneyHashHeadless<"payment">`). It is a type-only
+// export so the bundle keeps a single default export (CJS/IIFE consumers get
+// the class directly, not `.default`).
 const MoneyHashHeadlessWithPlugins =
   MoneyHashHeadless as unknown as MoneyHashHeadlessConstructor;
 
-export { MoneyHashHeadless };
+export type { MoneyHashHeadless };
 export default MoneyHashHeadlessWithPlugins;

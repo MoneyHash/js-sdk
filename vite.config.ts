@@ -12,7 +12,8 @@ export default defineConfig({
       entry: {
         index: "./src/index.ts",
         headless: "./src/headlessMoneyHash.ts",
-        agentic: "./src/agentic/index.ts",
+        currencies: "./src/plugins/currencies/index.ts",
+        agentic: "./src/plugins/agentic/index.ts",
         "agentic-commerce": "./src/chatWidget/index.ts",
       },
       name: "MoneyHash",

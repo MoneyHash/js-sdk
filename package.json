@@ -1,6 +1,6 @@
 {
   "name": "@moneyhash/js-sdk",
-  "version": "2.15.0-agentic.5",
+  "version": "2.20.0",
   "description": "MoneyHash JavaScript SDK",
   "type": "module",
   "files": [
@@ -20,7 +20,12 @@
       "require": "./dist/headless.cjs.js",
       "types": "./dist/headless.d.ts"
     },
-    "./agentic": {
+    "./plugins/currencies": {
+      "import": "./dist/currencies.es.js",
+      "require": "./dist/currencies.cjs.js",
+      "types": "./dist/currencies.d.ts"
+    },
+    "./plugins/agentic": {
       "import": "./dist/agentic.es.js",
       "require": "./dist/agentic.cjs.js",
       "types": "./dist/agentic.d.ts"
@@ -39,7 +44,10 @@
       "headless": [
         "dist/headless.d.ts"
       ],
-      "agentic": [
+      "plugins/currencies": [
+        "dist/currencies.d.ts"
+      ],
+      "plugins/agentic": [
         "dist/agentic.d.ts"
       ],
       "agentic-commerce": [

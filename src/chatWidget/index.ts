@@ -1,4 +1,4 @@
-import type { GeneratePassKeyOptionsResponse } from "../agentic/types";
+import type { GeneratePassKeyOptionsResponse } from "../plugins/agentic/types";
 import MessagingService, { MessagePayload } from "../messagingService";
 import throwIf from "../utils/throwIf";
 import getChatWidgetUrl from "./getChatWidgetUrl";

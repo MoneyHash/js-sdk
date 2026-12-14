@@ -1,4 +1,4 @@
-import type Agentic from "../agentic";
+import type Agentic from "../plugins/agentic";
 
 export type MoneyHashAgenticCommercePromptPill = {
   label: string;

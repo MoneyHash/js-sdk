@@ -15,10 +15,10 @@ export interface PluginContext {
 /**
  * A plugin that can be passed to the headless SDK via `plugins: [...]`.
  *
- * A plugin is passed as an instance — `plugins: [new Agentic()]` — so plugins
+ * A plugin is passed as an instance — `plugins: [new Currencies()]` — so plugins
  * can accept their own constructor options. On construction the host calls
  * `register(context)` and then exposes the instance on the MoneyHash instance
- * keyed by its `name` (e.g. `moneyHash.agentic`).
+ * keyed by its `name` (e.g. `moneyHash.currencies`).
  */
 export interface MoneyHashPlugin<Name extends string = string> {
   readonly name: Name;
@@ -32,8 +32,18 @@ type UnionToIntersection<Union> = (
   : never;
 
 /**
+ * A plugin as seen on `moneyHash.<plugin>`: the host-only contract members
+ * (`name`, `register`) are omitted so they don't show up for SDK users.
+ */
+export type PluginApi<TPlugin extends MoneyHashPlugin> = Omit<
+  TPlugin,
+  keyof MoneyHashPlugin
+>;
+
+/**
  * Maps a tuple of plugin instances to the shape added to the headless instance,
- * keyed by each plugin's `name` — e.g. `[new Agentic()]` becomes `{ agentic: Agentic }`.
+ * keyed by each plugin's `name` — e.g. `[new Currencies()]` becomes
+ * `{ currencies: PluginApi<Currencies> }`.
  * Used to type `moneyHash.<plugin>` per instance, derived from the exact
  * `plugins` passed to that `new` call.
  */
@@ -43,7 +53,7 @@ export type PluginInstances<TPlugins extends readonly MoneyHashPlugin[]> =
       [Index in keyof TPlugins]: TPlugins[Index] extends MoneyHashPlugin<
         infer Name
       >
-        ? { [Key in Name]: TPlugins[Index] }
+        ? { [Key in Name]: PluginApi<TPlugins[Index]> }
         : never;
     }[number]
   >;

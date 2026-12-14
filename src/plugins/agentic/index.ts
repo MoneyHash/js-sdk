@@ -1,5 +1,5 @@
-import throwIf from "../utils/throwIf";
-import type { MoneyHashPlugin, PluginContext } from "../types/plugin";
+import throwIf from "../../utils/throwIf";
+import type { MoneyHashPlugin, PluginContext } from "../../types/plugin";
 import {
   GeneratePassKeyOptionsResponse,
   VerifyPassKeyAuthenticationResponse,
@@ -9,6 +9,13 @@ import {
   bufferToBase64URLString,
   serializeCredentialResponse,
 } from "./utils";
+
+export type {
+  GeneratePassKeyOptionsResponse,
+  VerifyPassKeyAuthenticationResponse,
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+} from "./types";
 
 export default class Agentic implements MoneyHashPlugin<"agentic"> {
   readonly name = "agentic" as const;

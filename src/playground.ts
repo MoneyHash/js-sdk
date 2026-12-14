@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 import MoneyHash, { IntentDetails } from "./headlessMoneyHash";
-import Agentic from "./agentic";
+import Agentic from "./plugins/agentic";
 import MoneyHashAgenticCommerce from "./chatWidget";
 
 declare global {
