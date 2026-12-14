@@ -90,6 +90,23 @@ const chatWidget = new MoneyHashAgenticCommerce({
     }
     return { orderId: (data as { order_id: string }).order_id };
   },
+  onCreateTrigger: async ({ proposal, savedCardId }) => {
+    const { data: trigger } = await post<{
+      consent_id: string;
+      intent_id: string | null;
+      intent_secret: string | null;
+      trigger_id: string;
+    }>(`${MERCHANT_URL}/triggers`, {
+      proposal,
+      saved_card_id: savedCardId,
+    });
+    return {
+      consentId: trigger.consent_id,
+      intentId: trigger.intent_id,
+      intentSecret: trigger.intent_secret,
+      triggerId: trigger.trigger_id,
+    };
+  },
   assistantName: "Acme Concierge",
   // logoUrl:
   //   "https://thumb.wikimedia.org/wikipedia/en/thumb/6/6a/Tamatem_Games_2022_Logo.svg/330px-Tamatem_Games_2022_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=thumbnail",

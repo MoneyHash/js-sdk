@@ -8,6 +8,7 @@ import type {
   MoneyHashAgenticCommerceConfig,
   MoneyHashAgenticCommercePaymentHandlers,
   MoneyHashAgenticCommerceTheme,
+  MoneyHashAgenticCommerceTriggerProposal,
 } from "./types";
 
 const CHAT_READY_MESSAGE = "moneyhash:chat:ready";
@@ -17,6 +18,7 @@ const CHAT_CLOSE_MESSAGE = "moneyhash:chat:close";
 const CHAT_TOGGLE_EXPAND_MESSAGE = "moneyhash:chat:toggle-expand";
 const CHAT_CREATE_CONSENT_MESSAGE = "moneyhash:chat:create-consent";
 const CHAT_EXECUTE_PAYMENT_MESSAGE = "moneyhash:chat:execute-payment";
+const CHAT_CREATE_TRIGGER_MESSAGE = "moneyhash:chat:create-trigger";
 const CHAT_PASSKEY_PREPARE_MESSAGE = "moneyhash:chat:passkey-prepare";
 const CHAT_PASSKEY_APPROVE_MESSAGE = "moneyhash:chat:passkey-approve";
 const CHAT_PAYMENT_RESPONSE_MESSAGE = "moneyhash:chat:payment-response";
@@ -40,6 +42,15 @@ type PaymentRequest = {
   savedCardId?: string | null;
   consentId?: string;
 };
+
+/** The widget's ask to run the merchant's Trigger handler. */
+type TriggerRequest = {
+  requestId: string;
+  proposal: MoneyHashAgenticCommerceTriggerProposal;
+  savedCardId?: string | null;
+};
+
+const TRIGGERS_NOT_OFFERED = "This store doesn't offer Triggers.";
 
 /** The widget's ask to prepare or run the consent's passkey ceremony. */
 type PassKeyRequest = {
@@ -134,6 +145,17 @@ const DEFAULT_RADIUS = "0.625rem";
  *   onExecutePayment: async ({ consentId }) => {
  *     const order = await myBackend.executePayment(consentId);
  *     return { orderId: order.order_id };
+ *   },
+ *   // Optional, buying later in the chat: your backend creates the Trigger's
+ *   // consent and the Trigger; the customer approves with their passkey.
+ *   onCreateTrigger: async ({ proposal, savedCardId }) => {
+ *     const trigger = await myBackend.createTrigger(proposal, savedCardId);
+ *     return {
+ *       consentId: trigger.consent_id,
+ *       intentId: trigger.intent_id,
+ *       intentSecret: trigger.intent_secret,
+ *       triggerId: trigger.trigger_id,
+ *     };
  *   },
  *   theme: "dark",
  *   appearance: {
@@ -301,6 +323,26 @@ export default class MoneyHashAgenticCommerce {
           break;
         }
 
+        case CHAT_CREATE_TRIGGER_MESSAGE: {
+          const { requestId, proposal, savedCardId } = event.data
+            .data as TriggerRequest;
+          this.runPaymentHandler(requestId, "onCreateTrigger", async () => {
+            const { onCreateTrigger } = this.config;
+            if (!onCreateTrigger) throw new Error(TRIGGERS_NOT_OFFERED);
+            const trigger = await onCreateTrigger({
+              proposal,
+              savedCardId: savedCardId ?? null,
+            });
+            return {
+              consentId: trigger.consentId,
+              intentId: trigger.intentId ?? null,
+              intentSecret: trigger.intentSecret ?? null,
+              triggerId: trigger.triggerId,
+            };
+          });
+          break;
+        }
+
         case CHAT_PASSKEY_PREPARE_MESSAGE: {
           const { requestId, consentId } = event.data.data as PassKeyRequest;
           this.preparePassKey(requestId, consentId);
@@ -440,8 +482,13 @@ export default class MoneyHashAgenticCommerce {
   private sendConfig() {
     // Functions and the MoneyHash instance can't cross `postMessage`; they
     // stay on this page.
-    const { onCreateConsent, onExecutePayment, moneyHash, ...config } =
-      this.config;
+    const {
+      onCreateConsent,
+      onExecutePayment,
+      onCreateTrigger,
+      moneyHash,
+      ...config
+    } = this.config;
     this.messagingService?.send({
       type: CHAT_CONFIGURE_MESSAGE,
       data: config,
@@ -629,9 +676,12 @@ export type {
   MoneyHashAgenticCommerceConfig,
   MoneyHashAgenticCommerceConsent,
   MoneyHashAgenticCommerceCreateConsentEvent,
+  MoneyHashAgenticCommerceCreateTriggerEvent,
   MoneyHashAgenticCommerceExecutePaymentEvent,
   MoneyHashAgenticCommercePaymentHandlers,
   MoneyHashAgenticCommercePaymentResult,
   MoneyHashAgenticCommercePromptPill,
   MoneyHashAgenticCommerceTheme,
+  MoneyHashAgenticCommerceTrigger,
+  MoneyHashAgenticCommerceTriggerProposal,
 } from "./types";
