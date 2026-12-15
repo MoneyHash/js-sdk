@@ -133,6 +133,44 @@ export type MoneyHashAgenticCommerceTrigger =
   };
 
 /**
+ * One change to a checkout's delivery, as the assistant proposed it and the
+ * customer confirmed it. Ids are the ones your checkout listed.
+ */
+export type MoneyHashAgenticCommerceFulfillmentChange =
+  | { type: "set_shipping_address"; destination_id: string }
+  | {
+      type: "set_shipping_address";
+      address: {
+        first_name: string;
+        last_name: string;
+        street_address: string;
+        extended_address?: string;
+        address_locality: string;
+        address_region?: string;
+        /** ISO 3166-1 alpha-2, e.g. `AE`. */
+        address_country: string;
+        postal_code?: string;
+        phone_number?: string;
+      };
+    }
+  | { type: "select_fulfillment"; method_type: "shipping"; option_id: string }
+  | {
+      type: "select_fulfillment";
+      method_type: "pickup";
+      pickup_location_id: string;
+      option_id?: string;
+    };
+
+/** Passed to `onUpdateCheckout` when the customer confirms a delivery change. */
+export type MoneyHashAgenticCommerceUpdateCheckoutEvent = {
+  checkoutId: string;
+  change: MoneyHashAgenticCommerceFulfillmentChange;
+};
+
+/** Whether your backend applied the change or refused it under its rules. */
+export type MoneyHashAgenticCommerceUpdateCheckoutResult = "done" | "refused";
+
+/**
  * Your backend calls for paying in the chat. They run on your page, so they
  * can call your backend with your own session, and must reject when your
  * backend refuses.
@@ -162,6 +200,17 @@ export type MoneyHashAgenticCommercePaymentHandlers = {
   onCreateTrigger?: (
     event: MoneyHashAgenticCommerceCreateTriggerEvent,
   ) => Promise<MoneyHashAgenticCommerceTrigger>;
+  /**
+   * Optional, for checkouts with delivery or pickup: the customer confirmed a
+   * change to the checkout's address, pickup location or delivery option.
+   * Apply it to the checkout on your backend for the logged-in customer and
+   * resolve with `done`, or `refused` when your rules don't allow it. Reject
+   * when your backend can't be reached. Return no checkout: MoneyHash reads
+   * it from your store. Leave it out when nothing you sell is delivered.
+   */
+  onUpdateCheckout?: (
+    event: MoneyHashAgenticCommerceUpdateCheckoutEvent,
+  ) => Promise<MoneyHashAgenticCommerceUpdateCheckoutResult>;
 };
 
 /**
